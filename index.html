@@ -530,17 +530,23 @@ function GenerateLicenseKey(hardwareID, expiryDate) {
 
 function signAddonPayload(addonCode, hddSerial, expiryISO) {
     const rawStr = `${addonCode.trim().toUpperCase()}|${hddSerial.trim().toUpperCase()}|${expiryISO.trim()}|${ADDON_SALT}`;
+    const modVal = 2147483648; // 2^31 مطابق للـ VBA
+
     let h1 = 5381;
     let h2 = 1337;
 
     for (let i = 0; i < rawStr.length; i++) {
         const ch = rawStr.charCodeAt(i);
-        h1 = ((h1 * 33) ^ ch) & 0x7FFFFFFF;
-        h2 = ((h2 * 31) + ch + (i + 1)) & 0x7FFFFFFF;
+
+        h1 = (h1 * 33) + ch;
+        h1 = h1 - (Math.trunc(h1 / modVal) * modVal);
+
+        h2 = (h2 * 31) + ch + (i + 1);
+        h2 = h2 - (Math.trunc(h2 / modVal) * modVal);
     }
 
-    const p1 = (h1 >>> 0).toString(16).toUpperCase().padStart(8, "0");
-    const p2 = (h2 >>> 0).toString(16).toUpperCase().padStart(8, "0");
+    const p1 = (Math.trunc(h1) >>> 0).toString(16).toUpperCase().padStart(8, "0");
+    const p2 = (Math.trunc(h2) >>> 0).toString(16).toUpperCase().padStart(8, "0");
     return `${p1}-${p2}`;
 }
 
