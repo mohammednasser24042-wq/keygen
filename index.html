@@ -425,6 +425,7 @@
 const ADMIN_USER = "admin";
 const ADMIN_PASS = "MS1104kd8";
 const ADDON_SALT = "APX_ADDON_2026_SALT";
+const ADDON_ENC_KEY = "APX_ADDON_KEY_2026#99!";
 
 let currentMode = "core";
 let currentDownloadName = "Apexora.lic";
@@ -486,7 +487,7 @@ function switchMode(mode) {
         tabCore.classList.remove("active");
         coreFields.style.display = "none";
         addonFields.style.display = "block";
-        modeHint.innerHTML = "وضع الإضافة: يولّد ملف <strong>QR_CATALOG.lic</strong> الموقّع لتحديث <code>tblAddons</code> فقط.";
+        modeHint.innerHTML = "وضع الإضافة: يولّد ملف <strong>QR_CATALOG.lic</strong> مشفّر بسطر واحد لتحديث <code>tblAddons</code>.";
         generateBtn.innerText = "توليد ملف الإضافة (QR) 🧩";
     } else {
         tabCore.classList.add("active");
@@ -550,6 +551,24 @@ function signAddonPayload(addonCode, hddSerial, expiryISO) {
     return `${p1}-${p2}`;
 }
 
+function encryptAddonLicense(addonCode, hddSerial, expiryISO, sig) {
+    const payload = `${addonCode.trim().toUpperCase()}|${hddSerial.trim().toUpperCase()}|${expiryISO.trim()}|${sig}`;
+    const pBytes = new TextEncoder().encode(payload);
+    const kBytes = new TextEncoder().encode(ADDON_ENC_KEY);
+
+    let hex = "";
+    for (let i = 0; i < pBytes.length; i++) {
+        const ks = (kBytes[i % kBytes.length] + ((i * 13) & 255)) & 255;
+        const enc = pBytes[i] ^ ks;
+        hex += enc.toString(16).toUpperCase().padStart(2, "0");
+    }
+
+    if (hex.length >= 15) {
+        return "APX-ADD-" + hex.slice(0, 5) + "-" + hex.slice(5, 10) + "-" + hex.slice(10, 15) + "-" + hex.slice(15);
+    }
+    return "APX-ADD-" + hex;
+}
+
 function formatISODate(dateObj) {
     const y = dateObj.getFullYear();
     const m = String(dateObj.getMonth() + 1).padStart(2, "0");
@@ -578,19 +597,17 @@ function processGeneration() {
             expDate.setDate(expDate.getDate() + daysValid);
             const expISO = formatISODate(expDate);
             const sig = signAddonPayload(addonCode, cleanHDD, expISO);
+            const encCode = encryptAddonLicense(addonCode, cleanHDD, expISO, sig);
 
             const addonContent =
                 "---APEXORA ADDON LICENSE---\n" +
-                `Addon=${addonCode}\n` +
-                `HDD=${cleanHDD}\n` +
-                `Expiry=${expISO}\n` +
-                `Sig=${sig}`;
+                encCode;
 
             currentDownloadName = `${addonCode}.lic`;
             document.getElementById("resultLabel").innerText = `ملف تفعيل الإضافة (${currentDownloadName})`;
             document.getElementById("resultText").value = addonContent;
             document.getElementById("resultContainer").style.display = "block";
-            showToast(`🧩 تم توليد ${currentDownloadName} حتى ${expISO}`);
+            showToast(`🧩 تم توليد ${currentDownloadName} مشفّر حتى ${expISO}`);
             return;
         }
 
