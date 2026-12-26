@@ -36,7 +36,7 @@
 
         .container {
             width: 100%;
-            max-width: 460px;
+            max-width: 480px;
         }
 
         .card {
@@ -89,8 +89,8 @@
 
         .mode-tabs {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
             background: #f1f5f9;
             padding: 6px;
             border-radius: 16px;
@@ -101,13 +101,14 @@
         .mode-tab {
             border: none;
             background: transparent;
-            padding: 10px 12px;
+            padding: 10px 8px;
             border-radius: 12px;
-            font-size: 12.5px;
+            font-size: 11.5px;
             font-weight: 800;
             color: var(--text-muted);
             cursor: pointer;
             transition: all 0.2s ease;
+            line-height: 1.3;
         }
 
         .mode-tab.active {
@@ -129,28 +130,28 @@
 
         .row-2 {
             display: grid;
-            grid-template-columns: 1.2fr 0.8fr;
+            grid-template-columns: 1fr 1fr;
             gap: 10px;
         }
 
         .form-group {
-            margin-bottom: 20px;
+            margin-bottom: 16px;
         }
 
         label {
             display: block;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
             font-weight: 700;
             color: var(--text-main);
             font-size: 13px;
         }
 
-        input[type="text"], input[type="password"], input[type="date"], input[type="number"] {
+        input[type="text"], input[type="password"], input[type="date"], input[type="number"], select {
             width: 100%;
-            padding: 14px 16px;
+            padding: 12px 14px;
             border: 2px solid var(--border-color);
             border-radius: 14px;
-            font-size: 15px;
+            font-size: 14px;
             outline: none;
             transition: all 0.3s ease;
             background-color: #f8fafc;
@@ -158,7 +159,7 @@
             font-weight: 600;
         }
 
-        input:focus {
+        input:focus, select:focus {
             border-color: var(--primary);
             background-color: #fff;
             box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
@@ -218,13 +219,13 @@
 
         textarea {
             width: 100%;
-            height: 118px;
+            height: 165px;
             padding: 12px;
             border: 2px solid var(--border-color);
             border-radius: 14px;
             background-color: #f1f5f9;
             font-family: monospace;
-            font-size: 12.5px;
+            font-size: 12px;
             resize: none;
             color: #0f172a;
             direction: ltr;
@@ -285,7 +286,6 @@
             background: #fecaca;
         }
 
-        /* Toast Notification الفخم */
         #toast {
             visibility: hidden;
             min-width: 240px;
@@ -370,8 +370,9 @@
             </div>
 
             <div class="mode-tabs">
-                <button type="button" class="mode-tab active" id="tabCore" onclick="switchMode('core')">ترخيص النظام (Apexora.lic)</button>
-                <button type="button" class="mode-tab" id="tabAddon" onclick="switchMode('addon')">إضافة QR Add-on</button>
+                <button type="button" class="mode-tab active" id="tabCore" onclick="switchMode('core')">ترخيص النظام</button>
+                <button type="button" class="mode-tab" id="tabAddon" onclick="switchMode('addon')">إضافة QR</button>
+                <button type="button" class="mode-tab" id="tabStore" onclick="switchMode('store')">إعدادات المتجر</button>
             </div>
 
             <div class="mode-hint" id="modeHint">
@@ -400,6 +401,50 @@
                         <label>المدة (أيام)</label>
                         <input type="number" id="addonDays" value="30" min="1" max="3650">
                     </div>
+                </div>
+            </div>
+
+            <div id="storeFields" style="display:none;">
+                <div class="form-group">
+                    <label>نوع العملية</label>
+                    <select id="storeMode" onchange="toggleStoreModeFields()">
+                        <option value="PROVISION">PROVISION (تهيئة متجر + توكن)</option>
+                        <option value="ROTATE_TOKEN">ROTATE_TOKEN (تجديد توكن فقط)</option>
+                    </select>
+                </div>
+
+                <div id="storeFullFields">
+                    <div class="row-2">
+                        <div class="form-group">
+                            <label>OwnerName</label>
+                            <input type="text" id="ownerName" value="mohammednasser24042-wq" autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label>RepoName</label>
+                            <input type="text" id="repoName" value="apexora-qr-catalog" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="row-2">
+                        <div class="form-group">
+                            <label>BranchName</label>
+                            <input type="text" id="branchName" value="main" autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label>FilePath</label>
+                            <input type="text" id="filePath" value="qr_catalog.json" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>CommitMessagePrefix</label>
+                        <input type="text" id="commitPrefix" value="Update catalog from Apexora" autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>GitHub Token</label>
+                    <input type="text" id="githubToken" placeholder="github_pat_..." autocomplete="off">
                 </div>
             </div>
 
@@ -474,29 +519,47 @@ function switchMode(mode) {
     currentMode = mode;
     const tabCore = document.getElementById("tabCore");
     const tabAddon = document.getElementById("tabAddon");
+    const tabStore = document.getElementById("tabStore");
+
     const coreFields = document.getElementById("coreFields");
     const addonFields = document.getElementById("addonFields");
+    const storeFields = document.getElementById("storeFields");
+
     const modeHint = document.getElementById("modeHint");
     const generateBtn = document.getElementById("generateBtn");
 
     document.getElementById("resultContainer").style.display = "none";
     document.getElementById("resultText").value = "";
 
+    tabCore.classList.remove("active");
+    tabAddon.classList.remove("active");
+    tabStore.classList.remove("active");
+
+    coreFields.style.display = "none";
+    addonFields.style.display = "none";
+    storeFields.style.display = "none";
+
     if (mode === "addon") {
         tabAddon.classList.add("active");
-        tabCore.classList.remove("active");
-        coreFields.style.display = "none";
         addonFields.style.display = "block";
         modeHint.innerHTML = "وضع الإضافة: يولّد ملف <strong>QR_CATALOG.lic</strong> مشفّر بسطر واحد لتحديث <code>tblAddons</code>.";
         generateBtn.innerText = "توليد ملف الإضافة (QR) 🧩";
+    } else if (mode === "store") {
+        tabStore.classList.add("active");
+        storeFields.style.display = "block";
+        modeHint.innerHTML = "وضع المتجر: يولّد ملف <strong>Apexora_Store.cfg</strong> لصب بيانات <code>tblGitHubSettings</code> أو تجديد التوكن.";
+        generateBtn.innerText = "توليد ملف المتجر (CFG) 📦";
     } else {
         tabCore.classList.add("active");
-        tabAddon.classList.remove("active");
         coreFields.style.display = "block";
-        addonFields.style.display = "none";
         modeHint.innerHTML = "الوضع الأساسي: يولّد ملف <strong>Apexora.lic</strong> دون أي تغيير في نظام الترخيص القديم.";
         generateBtn.innerText = "توليد كود التفعيل ⚡";
     }
+}
+
+function toggleStoreModeFields() {
+    const mode = document.getElementById("storeMode").value;
+    document.getElementById("storeFullFields").style.display = (mode === "ROTATE_TOKEN") ? "none" : "block";
 }
 
 function parseArabicNumbers(str) {
@@ -584,6 +647,46 @@ function processGeneration() {
             return;
         }
         let cleanHDD = parseArabicNumbers(hddInput.trim()).toUpperCase();
+
+        if (currentMode === "store") {
+            const storeMode = document.getElementById("storeMode").value;
+            const token = document.getElementById("githubToken").value.trim();
+            if (!token) {
+                showToast("⚠️ الرجاء إدخال GitHub Token!");
+                return;
+            }
+
+            let cfgContent = "---APEXORA STORE CONFIG---\n" + `Mode=${storeMode}\n` + `HDD=${cleanHDD}\n`;
+
+            if (storeMode === "PROVISION") {
+                const owner = document.getElementById("ownerName").value.trim();
+                const repo = document.getElementById("repoName").value.trim();
+                const branch = (document.getElementById("branchName").value || "main").trim();
+                const filePath = (document.getElementById("filePath").value || "qr_catalog.json").trim();
+                const prefix = (document.getElementById("commitPrefix").value || "Update catalog from Apexora").trim();
+
+                if (!owner || !repo) {
+                    showToast("⚠️ الرجاء إدخال OwnerName و RepoName!");
+                    return;
+                }
+
+                cfgContent +=
+                    `OwnerName=${owner}\n` +
+                    `RepoName=${repo}\n` +
+                    `BranchName=${branch}\n` +
+                    `FilePath=${filePath}\n` +
+                    `CommitMessagePrefix=${prefix}\n`;
+            }
+
+            cfgContent += `Token=${token}`;
+
+            currentDownloadName = (storeMode === "ROTATE_TOKEN") ? "Apexora_Token.cfg" : "Apexora_Store.cfg";
+            document.getElementById("resultLabel").innerText = `ملف إعدادات المتجر (${currentDownloadName})`;
+            document.getElementById("resultText").value = cfgContent;
+            document.getElementById("resultContainer").style.display = "block";
+            showToast(`📦 تم توليد ${currentDownloadName} بنجاح`);
+            return;
+        }
 
         if (currentMode === "addon") {
             let addonCode = (document.getElementById("addonCode").value || "QR_CATALOG").trim().toUpperCase();
