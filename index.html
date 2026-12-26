@@ -219,7 +219,7 @@
 
         textarea {
             width: 100%;
-            height: 165px;
+            height: 185px;
             padding: 12px;
             border: 2px solid var(--border-color);
             border-radius: 14px;
@@ -446,6 +446,11 @@
                     <label>GitHub Token</label>
                     <input type="text" id="githubToken" placeholder="github_pat_..." autocomplete="off">
                 </div>
+
+                <div class="form-group">
+                    <label>تاريخ انتهاء التوكن (اختياري)</label>
+                    <input type="date" id="tokenExpiry">
+                </div>
             </div>
 
             <button type="button" class="btn-primary" id="generateBtn" onclick="processGeneration()">توليد كود التفعيل ⚡</button>
@@ -651,6 +656,7 @@ function processGeneration() {
         if (currentMode === "store") {
             const storeMode = document.getElementById("storeMode").value;
             const token = document.getElementById("githubToken").value.trim();
+            const tokenExpiry = document.getElementById("tokenExpiry").value.trim();
             if (!token) {
                 showToast("⚠️ الرجاء إدخال GitHub Token!");
                 return;
@@ -679,6 +685,9 @@ function processGeneration() {
             }
 
             cfgContent += `Token=${token}`;
+            if (tokenExpiry) {
+                cfgContent += `\nTokenExpiryDate=${tokenExpiry}`;
+            }
 
             currentDownloadName = (storeMode === "ROTATE_TOKEN") ? "Apexora_Token.cfg" : "Apexora_Store.cfg";
             document.getElementById("resultLabel").innerText = `ملف إعدادات المتجر (${currentDownloadName})`;
